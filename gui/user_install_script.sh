@@ -157,7 +157,7 @@ echo "45" ; echo "# Downloading version $VERSION" ;
 
 # make another zenity prompt while downloading the PluginLoader file, I do not know how this works
 curl -L "$DOWNLOADURL" -o "${HOMEBREW_FOLDER}"/PluginLoader.tmp 2>&1 | stdbuf -oL tr '\r' '\n' | sed -u 's/^ *\([0-9][0-9]*\).*\( [0-9].*$\)/\1\n#Download Speed\:\2/' | zen_nospam --progress --title "Downloading Decky" --text="Download Speed: 0" --width=300 --height=100 --auto-close --no-cancel
-DOWN_SHA256=$(openssl sha256 -r "${HOMEBREW_FOLDER}"/PluginLoader.tmp | cut -w -f1)
+DOWN_SHA256=$(sha256sum "${HOMEBREW_FOLDER}"/PluginLoader.tmp | sed 's, .*,,')
 if [[ $DOWN_SHA256 != "$EXP_SHA256" ]]; then
     zen_nospam --title="Decky Installer" --width=300 --height=100 --error --text "The file downloaded doesn't match the returned hash from the server. GitHub might currently have issues, please retry or wait a little while."
     rm "${HOMEBREW_FOLDER}"/PluginLoader.tmp
