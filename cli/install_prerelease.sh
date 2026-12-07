@@ -2,17 +2,17 @@
 
 # SHARED INSTALLER FILE FOR CLI INSTALLS OF DECKY, install.sh, install_release.sh, install_prerelease.sh MUST HAVE IDENTICAL CONTENTS
 
+[ "$UID" -eq 0 ] || exec sudo "$0" -s -- "$@"
+
 FILENAME=$(basename "$0")
 RELARG="$1"
-DLPRE=false
+DLPRE=0
 
 if [[ $FILENAME =~ "prerelease" ]]; then
-    DLPRE=true
+    DLPRE=1
 elif [[ $RELARG =~ "pre" ]]; then
-    DLPRE=true
+    DLPRE=1
 fi
-
-[ "$UID" -eq 0 ] || exec sudo "$0" "$@"
 
 # check if JQ is installed
 if ! command -v jq &> /dev/null
@@ -36,7 +36,7 @@ then
     exit 1
 fi
 
-if $DLPRE; then
+if [[ "$DLPRE" -eq 1 ]]; then
     echo "Installing Decky Loader pre-release..."
 else
     echo "Installing Decky Loader stable release..."
@@ -62,7 +62,7 @@ PRE=$(jq -r 'first(.[] | select(.prerelease == true))' <<< "${RELEASE_DATA}")
 REL=$(jq -r 'first(.[] | select(.prerelease == false))' <<< "${RELEASE_DATA}")
 
 # Check what the file is being invoked by runner, then match expected behavior to support references to obsolete files
-if $DLPRE; then
+if [[ "$DLPRE" -eq 1 ]]; then
     # Check if pre-release is older version than latest stable release
     PREVER=$(jq -r '.tag_name' <<< "${PRE}" )
     RELVER=$(jq -r '.tag_name' <<< "${REL}" )
@@ -147,7 +147,7 @@ echo "$VERSION" > "${HOMEBREW_FOLDER}"/services/.loader.version
 echo "Check for SELinux presence and if it is present, set the correct permission on the binary file..."
 hash getenforce 2>/dev/null && getenforce | grep "Enforcing" >/dev/null && chcon -t bin_t "${HOMEBREW_FOLDER}"/services/PluginLoader
 
-if $DLPRE; then
+if [[ "$DLPRE" -eq 1 ]]; then
     curl -L https://raw.githubusercontent.com/SteamDeckHomebrew/decky-loader/main/dist/plugin_loader-prerelease.service  --output "${HOMEBREW_FOLDER}"/services/plugin_loader-prerelease.service
 else
     curl -L https://raw.githubusercontent.com/SteamDeckHomebrew/decky-loader/main/dist/plugin_loader-release.service  --output "${HOMEBREW_FOLDER}"/services/plugin_loader-release.service
@@ -172,7 +172,7 @@ Environment=LOG_LEVEL=DEBUG
 WantedBy=multi-user.target
 EOM
 
-if $DLPRE; then
+if [[ "$DLPRE" -eq 1 ]]; then
     if [[ -f "${HOMEBREW_FOLDER}/services/plugin_loader-prerelease.service" ]]; then
         printf "Grabbed latest prerelease service.\n"
         sed -i -e "s|\${HOMEBREW_FOLDER}|${HOMEBREW_FOLDER}|" "${HOMEBREW_FOLDER}/services/plugin_loader-prerelease.service"
@@ -196,7 +196,7 @@ fi
 
 mkdir -p "${HOMEBREW_FOLDER}"/services/.systemd
 
-if $DLPRE; then
+if [[ "$DLPRE" -eq 1 ]]; then
     cp "${HOMEBREW_FOLDER}"/services/plugin_loader-prerelease.service "${HOMEBREW_FOLDER}"/services/.systemd/plugin_loader-prerelease.service
     cp "${HOMEBREW_FOLDER}"/services/plugin_loader-backup.service "${HOMEBREW_FOLDER}"/services/.systemd/plugin_loader-backup.service
     rm "${HOMEBREW_FOLDER}"/services/plugin_loader-backup.service "${HOMEBREW_FOLDER}"/services/plugin_loader-prerelease.service
