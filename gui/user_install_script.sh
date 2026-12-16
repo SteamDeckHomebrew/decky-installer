@@ -192,6 +192,17 @@ chmod +x "${HOMEBREW_FOLDER}"/services/PluginLoader
 
 echo "$VERSION" > "${HOMEBREW_FOLDER}"/services/.loader.version
 
+# Match Decky's update channel to the release just installed, so it doesn't offer the other channel's release as an update
+SETTINGS_FILE="${HOMEBREW_FOLDER}/settings/loader.json"
+if [[ -f "$SETTINGS_FILE" ]]; then
+    if [[ $(jq -r '.prerelease' <<< "${RELEASE}") == "true" ]]; then FROM=0; TO=1; else FROM=1; TO=0; fi
+    if SETTINGS=$(jq --argjson from "$FROM" --argjson to "$TO" 'if .branch == $from then .branch = $to else . end' "$SETTINGS_FILE"); then
+        printf '%s\n' "$SETTINGS" > "$SETTINGS_FILE"
+    else
+        echo "Could not read ${SETTINGS_FILE}, update channel left unchanged" >&2
+    fi
+fi
+
 echo "70"; echo "Running SELinux fix if it is enabled"
 hash getenforce 2>/dev/null && getenforce | grep "Enforcing" >/dev/null && chcon -t bin_t "${HOMEBREW_FOLDER}"/services/PluginLoader
 
