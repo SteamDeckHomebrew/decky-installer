@@ -8,7 +8,7 @@ FILENAME=$(basename "$0")
 RELARG="$1"
 DLPRE=0
 
-if [[ $FILENAME =~ "prerelease" ]]; then
+if [[ $FILENAME =~ "pre" ]]; then
     DLPRE=1
 elif [[ $RELARG =~ "pre" ]]; then
     DLPRE=1
